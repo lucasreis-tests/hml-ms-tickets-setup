@@ -1,0 +1,74 @@
+
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: el-hml-ms-tickets
+  namespace: hml-ms-tickets
+spec:
+  serviceAccountName: pipeline
+  triggers:
+    - name: git-push-trigger
+      bindings:
+        - ref: git-push-binding
+      template:
+        ref: ms-tickets-trigger-template
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: git-push-binding
+  namespace: hml-ms-tickets
+spec:
+  params:
+    - name: git-revision
+      value: $(body.ref)
+    - name: git-repo-url
+      value: $(body.repository.clone_url)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: ms-tickets-trigger-template
+  namespace: hml-ms-tickets
+spec:
+  params:
+    - name: git-revision
+    - name: git-repo-url
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1beta1
+      kind: PipelineRun
+      metadata:
+        generateName: ms-tickets-build-
+      spec:
+        pipelineRef:
+          name: buildah
+        params:
+          - name: IMAGE
+            value: image-registry.openshift-image-registry.svc:5000/hml-ms-tickets/app
+          - name: GIT_REPO
+            value: $(tt.params.git-repo-url)
+          - name: GIT_REVISION
+            value: $(tt.params.git-revision)
+        workspaces:
+          - name: shared-workspace
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 500Mi
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: el-hml-ms-tickets
+  namespace: hml-ms-tickets
+spec:
+  to:
+    kind: Service
+    name: el-el-hml-ms-tickets
+  port:
+    targetPort: http-listener
+

@@ -1,0 +1,17 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: hml-ms-tickets
+  description: "OpenShift Pipeline Setup — ms-tickets (hml)"
+  annotations:
+    github.com/project-slug: lucasreis-tests/hml-ms-tickets-setup
+    backstage.io/kubernetes-namespace: hml-ms-tickets
+    backstage.io/kubernetes-label-selector: app=ms-tickets
+  tags:
+    - openshift
+    - tekton
+    - hml
+spec:
+  type: service
+  lifecycle: production
+  owner: 
